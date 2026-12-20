@@ -17,7 +17,6 @@ export const createBuildStore = (initialMode = "build") => {
   let mode = initialMode;
   let summary = { built: 0, total: 0 };
   let summaryQueued = false;
-  let observer = null;
 
   const notifyLayer = (id) => layerListeners.get(id)?.forEach((fn) => fn());
 
@@ -69,13 +68,13 @@ export const createBuildStore = (initialMode = "build") => {
     if (work) emitWork();
   };
 
-  const getObserver = () => {
-    if (!observer && typeof IntersectionObserver !== "undefined") {
-      // A small inset so a layer counts as visible only once it is really on screen.
-      observer = new IntersectionObserver(onIntersect, { rootMargin: "-6% 0px -6% 0px" });
-    }
-    return observer;
-  };
+  // Created up front and called directly: a lazy getter with an optional call
+  // (getObserver()?.observe) was tree-shaken away by Rollup in production builds.
+  // A small inset so a layer counts as visible only once it is really on screen.
+  const observer =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(onIntersect, { rootMargin: "-6% 0px -6% 0px" });
 
   const isParentBuilt = (layer) => {
     if (!layer.parentId) return true;
@@ -96,13 +95,13 @@ export const createBuildStore = (initialMode = "build") => {
       };
       layers.set(id, layer);
       byElement.set(el, layer);
-      getObserver()?.observe(el);
+      if (observer) observer.observe(el);
       notifyLayer(id);
       scheduleSummary();
       if (!layer.built) emitWork();
 
       return () => {
-        observer?.unobserve(el);
+        if (observer) observer.unobserve(el);
         if (layers.get(id) === layer) layers.delete(id);
         if (byElement.get(el) === layer) byElement.delete(el);
         scheduleSummary();
