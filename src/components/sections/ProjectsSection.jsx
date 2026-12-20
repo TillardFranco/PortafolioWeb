@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Github, Grid2x2, Grid3x3, Rows } from "lucide-react";
+import Build from "@/components/agents/Build";
 import { devbit, projects } from "@/data/profile";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,10 @@ const ProjectLink = ({ href, icon: Icon, children }) => (
   </a>
 );
 
-/** One project, shared by the Featured and Dev.Bit tabs. */
+/**
+ * One project, shared by the Featured and Dev.Bit tabs. The card is a layer of
+ * its own; its parts are nested layers that agents fill in once the card exists.
+ */
 const ProjectCard = ({ project, size }) => {
   const { t, pick } = useLanguage();
   const title = pick(project.title);
@@ -51,8 +55,14 @@ const ProjectCard = ({ project, size }) => {
   const wide = size === "lg";
 
   return (
-    <article className={cn("flex flex-col border bg-card", wide && "lg:grid lg:grid-cols-12")}>
-      <div
+    <Build
+      as="article"
+      label="article"
+      className={cn("flex flex-col border bg-card", wide && "lg:grid lg:grid-cols-12")}
+    >
+      <Build
+        kind="media"
+        label="img"
         className={cn(
           "group relative overflow-hidden border-b",
           project.imageIsLogo ? "grid aspect-[16/10] place-items-center bg-white" : "aspect-[16/10] bg-secondary",
@@ -68,27 +78,37 @@ const ProjectCard = ({ project, size }) => {
             project.imageIsLogo ? "h-2/5 w-auto object-contain" : "h-full w-full object-cover object-top"
           )}
         />
-      </div>
+      </Build>
 
       <div className={cn("flex flex-1 flex-col gap-3 p-5", wide && "lg:col-span-5 lg:gap-4 lg:p-8")}>
-        {eyebrow && <p className="label-caps">{eyebrow}</p>}
-        <h3
+        {eyebrow && (
+          <Build as="p" kind="text" label="p" className="label-caps">
+            {eyebrow}
+          </Build>
+        )}
+        <Build
+          as="h3"
+          kind="text"
+          label="h3"
           className={cn(
             "font-medium leading-tight tracking-tight",
             wide ? "text-2xl md:text-3xl" : "text-xl"
           )}
         >
           {title}
-        </h3>
-        <p
+        </Build>
+        <Build
+          as="p"
+          kind="text"
+          label="p"
           className={cn(
             "text-sm leading-relaxed text-muted-foreground",
             size === "sm" && "line-clamp-3"
           )}
         >
           {pick(project.description)}
-        </p>
-        <ul className="flex flex-wrap gap-1.5">
+        </Build>
+        <Build as="ul" label="ul" className="flex flex-wrap gap-1.5">
           {project.tags.map((tag) => (
             <li
               key={tag}
@@ -97,9 +117,9 @@ const ProjectCard = ({ project, size }) => {
               {tag}
             </li>
           ))}
-        </ul>
+        </Build>
         {(project.link || project.github) && (
-          <div className="mt-auto flex flex-wrap gap-2 pt-2">
+          <Build label="a" className="mt-auto flex flex-wrap gap-2 pt-2">
             {project.link && (
               <ProjectLink href={project.link} icon={ArrowUpRight}>
                 {t("projects.liveSite")}
@@ -110,10 +130,10 @@ const ProjectCard = ({ project, size }) => {
                 {t("projects.sourceCode")}
               </ProjectLink>
             )}
-          </div>
+          </Build>
         )}
       </div>
-    </article>
+    </Build>
   );
 };
 
@@ -121,8 +141,9 @@ const SizePicker = ({ value, onChange }) => {
   const { t } = useLanguage();
 
   return (
-    <div
+    <Build
       role="radiogroup"
+      label="radiogroup"
       aria-label={t("projects.viewSize")}
       className="hidden rounded-full border bg-card p-1 md:inline-flex"
     >
@@ -146,7 +167,7 @@ const SizePicker = ({ value, onChange }) => {
           </button>
         );
       })}
-    </div>
+    </Build>
   );
 };
 
@@ -169,8 +190,9 @@ const ProjectTabs = ({ active, onChange }) => {
   };
 
   return (
-    <div
+    <Build
       role="tablist"
+      label="tablist"
       aria-label={t("projects.tabs")}
       onKeyDown={onKeyDown}
       className="inline-flex rounded-full border bg-card p-1"
@@ -208,7 +230,7 @@ const ProjectTabs = ({ active, onChange }) => {
           </button>
         );
       })}
-    </div>
+    </Build>
   );
 };
 
@@ -229,14 +251,19 @@ const ProjectsSection = () => {
   return (
     <section id="projects" className="relative scroll-mt-16">
       <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-20 md:px-6 md:pt-28">
-        <h2 className="text-[clamp(2.5rem,6vw,5rem)] font-semibold uppercase leading-[0.95] tracking-[-0.04em]">
+        <Build
+          as="h2"
+          kind="text"
+          label="h2"
+          className="text-[clamp(2.5rem,6vw,5rem)] font-semibold uppercase leading-[0.95] tracking-[-0.04em]"
+        >
           {titleTop}
           <br />
           {titleBottom}
-        </h2>
-        <p className="mt-6 max-w-[52ch] text-muted-foreground md:text-lg">
+        </Build>
+        <Build as="p" kind="text" label="p" className="mt-6 max-w-[52ch] text-muted-foreground md:text-lg">
           {t("projects.lead")}
-        </p>
+        </Build>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <ProjectTabs active={tab} onChange={setTab} />
           <SizePicker value={size} onChange={changeSize} />
@@ -257,10 +284,12 @@ const ProjectsSection = () => {
         >
           {tab === "devbit" && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <p className="max-w-[52ch] text-sm text-muted-foreground md:text-base">
+              <Build as="p" kind="text" label="p" className="max-w-[52ch] text-sm text-muted-foreground md:text-base">
                 {t("projects.devbitLead")}
-              </p>
-              <a
+              </Build>
+              <Build
+                as="a"
+                label="a"
                 href={devbit.site}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -268,7 +297,7 @@ const ProjectsSection = () => {
               >
                 {t("projects.devbitVisit")}
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-              </a>
+              </Build>
             </div>
           )}
 

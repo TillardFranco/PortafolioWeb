@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import Build from "@/components/agents/Build";
 import { stack } from "@/data/profile";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { FULL_MOTION, gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
@@ -90,18 +91,26 @@ const StackSection = () => {
       aria-labelledby="stack-title"
       className="overflow-hidden border-b py-12 md:py-16"
     >
-      <h2 id="stack-title" className="label-caps mx-auto mb-8 max-w-[1400px] px-4 md:px-6">
-        {t("stack.title")}
-      </h2>
-      <div
-        ref={trackRef}
-        className="flex w-max will-change-transform motion-reduce:w-auto motion-reduce:flex-wrap motion-reduce:px-4"
+      <Build
+        as="h2"
+        kind="text"
+        label="h2"
+        id="stack-title"
+        className="label-caps mx-auto mb-8 max-w-[1400px] px-4 md:px-6"
       >
-        <Track />
-        <div className="motion-reduce:hidden">
-          <Track hidden />
+        {t("stack.title")}
+      </Build>
+      <Build label="ul">
+        <div
+          ref={trackRef}
+          className="flex w-max will-change-transform motion-reduce:w-auto motion-reduce:flex-wrap motion-reduce:px-4"
+        >
+          <Track />
+          <div className="motion-reduce:hidden">
+            <Track hidden />
+          </div>
         </div>
-      </div>
+      </Build>
     </section>
   );
 };

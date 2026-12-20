@@ -2,6 +2,8 @@ import React from "react";
 import { Helmet } from "react-helmet";
 import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/Navbar";
+import AgentDock from "@/components/agents/AgentDock";
+import AgentSwarm from "@/components/agents/AgentSwarm";
 import HeroSection from "@/components/sections/HeroSection";
 import QuoteSection from "@/components/sections/QuoteSection";
 import ProjectsSection from "@/components/sections/ProjectsSection";
@@ -31,6 +33,9 @@ function App() {
         <StackSection />
         <ContactSection />
       </main>
+
+      <AgentSwarm />
+      <AgentDock />
     </MotionConfig>
   );
 }

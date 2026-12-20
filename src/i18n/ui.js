@@ -71,6 +71,18 @@ export const ui = {
       downloadCv: "Download CV",
       backToTop: "Back to top",
     },
+    agents: {
+      dock: "Live build",
+      agents: "agents",
+      layers: "layers",
+      progress: "Layers built",
+      speed: "Build speed",
+      skip: "Skip",
+      skipLabel: "Skip the build and show everything",
+      replay: "Replay",
+      replayLabel: "Rebuild the page from scratch",
+      builtBy: "Built live by",
+    },
   },
   es: {
     meta: {
@@ -141,6 +153,18 @@ export const ui = {
       copyFailed: "No se pudo copiar",
       downloadCv: "Descargar CV",
       backToTop: "Volver arriba",
+    },
+    agents: {
+      dock: "Construcción en vivo",
+      agents: "agentes",
+      layers: "capas",
+      progress: "Capas construidas",
+      speed: "Velocidad de construcción",
+      skip: "Saltar",
+      skipLabel: "Saltar la construcción y mostrar todo",
+      replay: "Repetir",
+      replayLabel: "Reconstruir la página desde cero",
+      builtBy: "Construida en vivo por",
     },
   },
 };

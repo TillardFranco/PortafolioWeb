@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { useBuildState } from "@/components/agents/Build";
 import { FULL_MOTION, gsap, useGSAP } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
 
@@ -11,15 +12,26 @@ const IS_LETTER = /\p{L}/u;
  * in a shuffled order, spinning, and land with a bounce. The first one starts upside down.
  * `sideCount` letters slide in from the left or right instead of falling.
  * Plays on mount, or the first time the scope scrolls into view when `onScroll` is set.
+ * With `enabled: false` nothing plays yet; flipping it to true starts the drop
+ * (used to wait until an agent has built the layer that holds the letters).
  *
  * Returns a pointer-enter handler that makes a hovered letter hop (mouse devices only).
  */
 export const useLetterDrop = (
   scopeRef,
-  { delay = 0, onScroll = false, start = "top 80%", sideCount = 0, gap = GAP, deps = [] } = {}
+  {
+    delay = 0,
+    onScroll = false,
+    start = "top 80%",
+    sideCount = 0,
+    gap = GAP,
+    enabled = true,
+    deps = [],
+  } = {}
 ) => {
   const { contextSafe } = useGSAP(
     () => {
+      if (!enabled) return undefined;
       const mm = gsap.matchMedia();
       mm.add(FULL_MOTION, () => {
         const letters = gsap.utils.toArray("[data-letter]", scopeRef.current);
@@ -65,7 +77,7 @@ export const useLetterDrop = (
       });
       return () => mm.revert();
     },
-    { scope: scopeRef, dependencies: deps, revertOnUpdate: true }
+    { scope: scopeRef, dependencies: [...deps, enabled], revertOnUpdate: true }
   );
 
   return contextSafe((event) => {
@@ -98,7 +110,16 @@ export const Letter = ({ children, onHop, className }) => (
 /** A single word or short name rendered letter by letter with the drop-in effect. */
 const DropLetters = ({ text, delay = 0, onScroll = false, start, sideCount = 0 }) => {
   const rootRef = useRef(null);
-  const hop = useLetterDrop(rootRef, { delay, onScroll, start, sideCount, deps: [text] });
+  // Inside an agent-built layer, the drop starts once the layer appears.
+  const built = useBuildState();
+  const hop = useLetterDrop(rootRef, {
+    delay,
+    onScroll,
+    start,
+    sideCount,
+    enabled: built,
+    deps: [text],
+  });
 
   return (
     <span ref={rootRef} className="inline-block">

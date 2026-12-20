@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, RotateCcw, Users } from "lucide-react";
 import GridLines from "@/components/GridLines";
+import Build from "@/components/agents/Build";
 import DropLetters from "@/components/hero/DropLetters";
 import PixelWord from "@/components/hero/PixelWord";
 import SelectionFrame from "@/components/hero/SelectionFrame";
@@ -10,12 +11,6 @@ import { useCanvasLayout } from "@/components/hero/useCanvasLayout";
 import { profile } from "@/data/profile";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { cn } from "@/lib/utils";
-
-const enter = (delay) => ({
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] },
-});
 
 const wordClass =
   "text-[clamp(3.25rem,11.5vw,10rem)] font-semibold uppercase leading-none tracking-[-0.04em]";
@@ -31,6 +26,8 @@ const canDrag = () =>
  * An item on the canvas: drag it anywhere inside the hero and it stays where it
  * is dropped (see useCanvasLayout). Selectable items show the selection frame.
  * A drag never counts as a click, so links and buttons only fire on real clicks.
+ * The content (and its selection frame) is an agent-built layer unless `build` is false;
+ * the layer sits inside the draggable box so its wireframe follows a moved item.
  */
 const CanvasItem = ({
   position,
@@ -40,10 +37,18 @@ const CanvasItem = ({
   selected,
   onSelect,
   label,
+  build = {},
   className,
   children,
   ...motionProps
 }) => {
+  const content = (
+    <>
+      {children}
+      {selected && <SelectionFrame label={label} />}
+    </>
+  );
+
   const [draggable] = useState(canDrag);
   const dragged = useRef(false);
 
@@ -77,8 +82,13 @@ const CanvasItem = ({
       )}
       {...motionProps}
     >
-      {children}
-      {selected && <SelectionFrame label={label} />}
+      {build ? (
+        <Build as="span" kind={build.kind} label={build.label} className="relative block">
+          {content}
+        </Build>
+      ) : (
+        content
+      )}
     </motion.div>
   );
 };
@@ -121,11 +131,12 @@ const HeroSection = () => {
   };
 
   /** Props for a movable item; text items are also selectable. */
-  const canvasItem = (id, { selectable = false } = {}) => ({
+  const canvasItem = (id, { selectable = false, build } = {}) => ({
     position: layout.position(id),
     itemRef: layout.register(id),
     constraintsRef: canvasRef,
     onDragEnd: layout.persist,
+    build,
     ...(selectable && {
       selected: selected === id,
       onSelect: () => setSelected(id),
@@ -151,9 +162,9 @@ const HeroSection = () => {
 
       <div className="relative mx-auto flex min-h-[calc(100dvh-4rem)] max-w-[1400px] flex-col px-4 pb-12 pt-6 md:px-6 md:pt-8">
         {/* Controls stay above dropped text so they remain clickable. */}
-        <motion.div {...enter(0)} className="relative z-10 flex flex-wrap items-center gap-3">
+        <div className="relative z-10 flex flex-wrap items-center gap-3">
           {profile.available && (
-            <CanvasItem {...canvasItem("available")}>
+            <CanvasItem {...canvasItem("available", { build: { label: "a" } })}>
               <a href="#contact" draggable={false} className={cn(chipClass, "hover:border-foreground/30")}>
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
@@ -163,7 +174,10 @@ const HeroSection = () => {
               </a>
             </CanvasItem>
           )}
-          <CanvasItem {...canvasItem("collab")} className="hidden md:inline-block">
+          <CanvasItem
+            {...canvasItem("collab", { build: { label: "button" } })}
+            className="hidden md:inline-block"
+          >
             <button
               type="button"
               onClick={() => setCollab((value) => !value)}
@@ -178,7 +192,7 @@ const HeroSection = () => {
             {layout.moved && (
               <CanvasItem
                 key="reset"
-                {...canvasItem("reset")}
+                {...canvasItem("reset", { build: false })}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
@@ -194,7 +208,7 @@ const HeroSection = () => {
               </CanvasItem>
             )}
           </AnimatePresence>
-        </motion.div>
+        </div>
 
         <div className="flex flex-1 flex-col justify-center py-14 md:py-10">
           <h1 id="hero-title" className="sr-only">
@@ -204,30 +218,29 @@ const HeroSection = () => {
           <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-10">
             {/* No fade on this wrapper: DropLetters owns the first name's entrance. */}
             <div className="order-1 lg:order-none lg:col-span-7" aria-hidden="true">
-              <CanvasItem {...canvasItem("first", { selectable: true })}>
+              <CanvasItem
+                {...canvasItem("first", { selectable: true, build: { kind: "text", label: "h1" } })}
+              >
                 <span className={wordClass}>
                   <DropLetters text={profile.firstName} delay={0.15} />
                 </span>
               </CanvasItem>
             </div>
 
-            <motion.div
-              {...enter(0.25)}
-              className="order-3 lg:order-none lg:col-span-4 lg:col-start-9 lg:pt-3"
-            >
-              <CanvasItem {...canvasItem("bio", { selectable: true })}>
+            <div className="order-3 lg:order-none lg:col-span-4 lg:col-start-9 lg:pt-3">
+              <CanvasItem
+                {...canvasItem("bio", { selectable: true, build: { kind: "text", label: "p" } })}
+              >
                 <p className="max-w-[44ch] text-base leading-relaxed text-muted-foreground md:text-lg">
                   {pick(profile.bio)}
                 </p>
               </CanvasItem>
-            </motion.div>
+            </div>
 
-            <motion.div
-              {...enter(0.2)}
-              className="order-2 lg:order-none lg:col-span-9 lg:col-start-4"
-              aria-hidden="true"
-            >
-              <CanvasItem {...canvasItem("last", { selectable: true })}>
+            <div className="order-2 lg:order-none lg:col-span-9 lg:col-start-4" aria-hidden="true">
+              <CanvasItem
+                {...canvasItem("last", { selectable: true, build: { kind: "text", label: "h1" } })}
+              >
                 <span className={cn(wordClass, "block")}>
                   {pixelated ? (
                     <PixelWord text={profile.lastName.toUpperCase()} />
@@ -236,13 +249,10 @@ const HeroSection = () => {
                   )}
                 </span>
               </CanvasItem>
-            </motion.div>
+            </div>
 
-            <motion.div
-              {...enter(0.35)}
-              className="relative z-10 order-4 flex flex-wrap items-center gap-x-8 gap-y-4 lg:order-none lg:col-span-6 lg:col-start-4"
-            >
-              <CanvasItem {...canvasItem("discover")}>
+            <div className="relative z-10 order-4 flex flex-wrap items-center gap-x-8 gap-y-4 lg:order-none lg:col-span-6 lg:col-start-4">
+              <CanvasItem {...canvasItem("discover", { build: { label: "a" } })}>
                 <a
                   href="#projects"
                   draggable={false}
@@ -252,14 +262,14 @@ const HeroSection = () => {
                   <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-0.5" />
                 </a>
               </CanvasItem>
-              <CanvasItem {...canvasItem("pixel")}>
+              <CanvasItem {...canvasItem("pixel", { build: { label: "button" } })}>
                 <Switch
                   checked={pixelated}
                   onChange={togglePixels}
                   label={t("hero.pixelMode")}
                 />
               </CanvasItem>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>

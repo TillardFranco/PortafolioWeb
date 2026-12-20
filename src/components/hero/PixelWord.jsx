@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useBuildState } from "@/components/agents/Build";
 
 // Extra room around the word so scattered pixels are not clipped.
 const BLEED = 48;
@@ -11,10 +12,12 @@ const FRICTION = 0.8;
  * Renders a word as a grid of brand-colored pixels that scatter away from the
  * pointer and spring back. The invisible text keeps layout and selection box
  * identical to the plain-text version of the same word.
+ * Inside an agent-built layer, the pixels fly in when the layer appears.
  */
 const PixelWord = ({ text }) => {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
+  const built = useBuildState();
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -137,8 +140,9 @@ const PixelWord = ({ text }) => {
           // Dithered tone that fades toward the end of the word.
           const fade = 1 - ((x - BLEED) / rect.width) * 0.55;
           const tone = [1, 0.8, 0.55, 0.35][Math.floor(Math.random() * 4)];
-          // Pixels fly in only on the first build, not on every resize.
-          const scatter = reduceMotion || introPlayed ? 0 : 1;
+          // Pixels fly in only on the first build, not on every resize,
+          // and not while the layer is still hidden.
+          const scatter = reduceMotion || introPlayed || !built ? 0 : 1;
           next.push({
             ox: x,
             oy: y,
@@ -219,7 +223,7 @@ const PixelWord = ({ text }) => {
       window.removeEventListener("pointerdown", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, [text]);
+  }, [text, built]);
 
   return (
     <span ref={wrapRef} className="relative inline-block">

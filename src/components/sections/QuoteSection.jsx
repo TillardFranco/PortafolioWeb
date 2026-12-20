@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import GridLines from "@/components/GridLines";
+import Build, { useLayerBuilt } from "@/components/agents/Build";
 import DropLetters, { Letter, useLetterDrop } from "@/components/hero/DropLetters";
 import { profile } from "@/data/profile";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -47,17 +48,23 @@ const QuoteSection = () => {
   const sectionRef = useRef(null);
   const quoteRef = useRef(null);
   const footerRef = useRef(null);
+  // Each entrance waits until agents have built its layer.
+  const photoBuilt = useLayerBuilt("quote-photo");
+  const mottoBuilt = useLayerBuilt("quote-motto");
+  const footerBuilt = useLayerBuilt("quote-footer");
 
   // The motto drops in letter by letter like the hero name; a few letters slide in from the side.
   const hop = useLetterDrop(quoteRef, {
     onScroll: true,
     sideCount: 3,
     gap: 0.05,
+    enabled: mottoBuilt,
     deps: [first, second],
   });
 
   useGSAP(
     () => {
+      if (!photoBuilt) return undefined;
       const mm = gsap.matchMedia();
       mm.add(FULL_MOTION, () => {
         // Photo spins in with a springy settle, then the availability dot pops.
@@ -71,7 +78,17 @@ const QuoteSection = () => {
             ease: "elastic.out(1, 0.6)",
           })
           .from("[data-dot]", { scale: 0.3, autoAlpha: 0, duration: 0.5, ease: "back.out(3)" }, 0.45);
+      });
+      return () => mm.revert();
+    },
+    { scope: sectionRef, dependencies: [lang, photoBuilt], revertOnUpdate: true }
+  );
 
+  useGSAP(
+    () => {
+      if (!footerBuilt) return undefined;
+      const mm = gsap.matchMedia();
+      mm.add(FULL_MOTION, () => {
         // Footer: the divider draws left to right, then the links fade in one after another.
         // The name drops in on its own through DropLetters.
         gsap
@@ -85,7 +102,7 @@ const QuoteSection = () => {
       });
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [lang], revertOnUpdate: true }
+    { scope: sectionRef, dependencies: [lang, footerBuilt], revertOnUpdate: true }
   );
 
   const mark = (char) => (
@@ -100,26 +117,32 @@ const QuoteSection = () => {
       <div className="relative mx-auto max-w-[1400px] px-4 pb-10 pt-20 md:px-6 md:pt-28">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="lg:col-span-2">
-            <div data-photo className="relative h-24 w-24 md:h-28 md:w-28">
-              <img
-                src={profile.photo}
-                alt={profile.fullName}
-                width="112"
-                height="112"
-                loading="lazy"
-                className="h-full w-full rounded-full object-cover"
-              />
-              {profile.available && (
-                <span
-                  data-dot
-                  className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-ink bg-success md:h-5 md:w-5"
-                  title={t("hero.available")}
+            <Build layerId="quote-photo" kind="media" label="img" className="w-fit">
+              <div data-photo className="relative h-24 w-24 md:h-28 md:w-28">
+                <img
+                  src={profile.photo}
+                  alt={profile.fullName}
+                  width="112"
+                  height="112"
+                  loading="lazy"
+                  className="h-full w-full rounded-full object-cover"
                 />
-              )}
-            </div>
+                {profile.available && (
+                  <span
+                    data-dot
+                    className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-ink bg-success md:h-5 md:w-5"
+                    title={t("hero.available")}
+                  />
+                )}
+              </div>
+            </Build>
           </div>
 
-          <blockquote
+          <Build
+            as="blockquote"
+            layerId="quote-motto"
+            kind="text"
+            label="blockquote"
             ref={quoteRef}
             className="text-[clamp(2rem,8.5vw,6.5rem)] font-semibold uppercase leading-[0.92] tracking-[-0.04em] lg:col-span-10"
           >
@@ -134,10 +157,12 @@ const QuoteSection = () => {
                 <QuoteLine text={second} after={mark("”")} onHop={hop} />
               </span>
             </p>
-          </blockquote>
+          </Build>
         </div>
 
-        <div
+        <Build
+          layerId="quote-footer"
+          label="footer"
           ref={footerRef}
           className="relative mt-16 flex flex-wrap items-center justify-between gap-4 pt-6 md:mt-24"
         >
@@ -152,7 +177,7 @@ const QuoteSection = () => {
             <SocialLink href={profile.links.linkedin}>LinkedIn</SocialLink>
             <SocialLink href={profile.links.github}>GitHub</SocialLink>
           </div>
-        </div>
+        </Build>
       </div>
     </section>
   );

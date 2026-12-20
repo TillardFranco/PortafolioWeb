@@ -36,6 +36,12 @@
     --ink-muted: 222 12% 70%;
     --ink-border: 222 18% 28%;
     --success: 152 60% 42%;
+
+    /* Agents build layer (see src/components/agents). */
+    --agent-speed: 1;
+    --wire-line: var(--brand);
+    --wire-chip: var(--brand);
+    --wire-chip-foreground: var(--brand-foreground);
   }
 
   .dark {
@@ -68,6 +74,7 @@
     --success: 152 55% 50%;
   }
 
+
   * {
     @apply border-border;
   }
@@ -99,6 +106,148 @@
   50% {
     opacity: 0;
   }
+}
+
+/* ---------------------------------------------------------------- Build layers
+   Unbuilt layers are hidden visually only: they stay in the DOM and in the
+   accessibility tree. They appear in place (opacity + blur), never sliding.
+   A keyframe animation (not a transition) so the layer element keeps its own
+   hover / press transitions. */
+@keyframes build-reveal {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+html[data-agents="on"] [data-build][data-built="false"] {
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+html[data-agents="on"] [data-build][data-built="reveal"] {
+  animation: build-reveal calc(450ms / var(--agent-speed)) cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ---------------------------------------------------------------- Agent swarm */
+.agent-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.agent-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.agent-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  background: hsl(var(--brand));
+  color: hsl(var(--brand-foreground));
+  opacity: 0;
+  visibility: hidden;
+}
+
+.agent-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.agent-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: -3px 0 0 -3px;
+  color: #0b0b0c;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
+}
+
+.agent-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.agent-frame > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  transform-origin: 0 0;
+}
+
+.agent-frame [data-part="fill"] {
+  background: hsl(var(--wire-line) / 0.06);
+}
+
+.agent-frame [data-part="top"],
+.agent-frame [data-part="bottom"] {
+  height: 1px;
+  background: hsl(var(--wire-line));
+}
+
+.agent-frame [data-part="left"],
+.agent-frame [data-part="right"] {
+  width: 1px;
+  background: hsl(var(--wire-line));
+}
+
+.agent-frame [data-part^="h-"] {
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  border: 1px solid hsl(var(--wire-line));
+  background: hsl(var(--background));
+}
+
+.agent-frame [data-part="chip"] {
+  top: -22px;
+  padding: 3px 5px;
+  border-radius: 3px;
+  white-space: pre;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: hsl(var(--wire-chip));
+  color: hsl(var(--wire-chip-foreground));
+}
+
+.agent-frame [data-part="bar"] {
+  border-radius: 2px;
+  background: hsl(var(--foreground) / 0.12);
+}
+
+.agent-cross {
+  overflow: visible;
+  fill: none;
+  stroke: hsl(var(--wire-line) / 0.45);
+  stroke-width: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
