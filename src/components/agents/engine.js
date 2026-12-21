@@ -5,6 +5,8 @@ const DRAW_EASE = "power3.inOut";
 const MAX_BARS = 4;
 
 const rand = (min, max) => min + Math.random() * (max - min);
+// Offset from a cursor's origin (its tip) to the middle of its 16px icon.
+const CURSOR_CENTER = 5;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /** Collects the parts of one wireframe element rendered by AgentSwarm. */
@@ -188,29 +190,29 @@ export class AgentEngine {
       0
     );
 
+    // An even ring around the mark, wide enough that cursors do not overlap.
+    const radius = Math.max(84, count * 4.6);
     this.agents.forEach((agent, i) => {
-      const from = rand(0, Math.PI * 2);
-      const angle = (i / count) * Math.PI * 2 + rand(-0.12, 0.12);
-      const radius = rand(54, 108);
-      gsap.set(agent.cursor, {
-        x: cx + Math.cos(from) * reach,
-        y: cy + Math.sin(from) * reach,
-        autoAlpha: 0,
-      });
+      // Start at 12 o'clock and go clockwise, so the ring closes in order.
+      const angle = -Math.PI / 2 + (i / count) * Math.PI * 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      // Each cursor flies in along its own spoke, from outside the screen.
+      gsap.set(agent.cursor, { x: cx + cos * reach, y: cy + sin * reach, autoAlpha: 0 });
       tl.to(
         agent.cursor,
         {
-          x: cx + Math.cos(angle) * radius,
-          y: cy + Math.sin(angle) * radius * 0.82,
+          x: cx + cos * radius - CURSOR_CENTER,
+          y: cy + sin * radius - CURSOR_CENTER,
           autoAlpha: 1,
           duration: 0.8,
           ease: "power3.out",
         },
-        0.1 + rand(0, 0.25)
+        0.1 + (i / count) * 0.35
       );
     });
 
-    tl.to(this.mark, { autoAlpha: 0, scale: 0.96, duration: 0.25, ease: "power2.out" }, "+=0.2");
+    tl.to(this.mark, { autoAlpha: 0, scale: 0.96, duration: 0.25, ease: "power2.out" }, "+=0.45");
   }
 
   startBuilding() {
