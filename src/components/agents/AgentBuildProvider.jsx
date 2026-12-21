@@ -17,6 +17,10 @@ export const SPEEDS = [1, 2, 4];
 const DESKTOP_AGENTS = 26;
 const COMPACT_AGENTS = 10;
 
+// Visible content with no progress for this long means the build is stuck.
+const STALL_MS = 8000;
+const STALL_CHECK_MS = 1000;
+
 const AgentBuildContext = createContext(null);
 const BuildStoreContext = createContext(null);
 
@@ -159,6 +163,37 @@ export const AgentBuildProvider = ({ children }) => {
   useEffect(() => {
     if (status === "building" && summary.total > 0 && summary.built >= summary.total) complete();
   }, [status, summary, complete]);
+
+  // Fail-safe: if content sits on screen unbuilt with no progress for a while
+  // (the agents stalled or never started), show the whole page at once.
+  const builtRef = useRef(summary.built);
+  const lastProgressRef = useRef(performance.now());
+  useEffect(() => {
+    if (summary.built !== builtRef.current) {
+      builtRef.current = summary.built;
+      lastProgressRef.current = performance.now();
+    }
+  }, [summary.built]);
+
+  useEffect(() => {
+    if (status === "done") return undefined;
+    lastProgressRef.current = performance.now();
+    const onVisibility = () => {
+      // Time in a hidden tab is not a stall: the agents are paused by design.
+      if (!document.hidden) lastProgressRef.current = performance.now();
+    };
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      if (performance.now() - lastProgressRef.current < STALL_MS) return;
+      if (store.hasVisiblePending()) skip();
+      else lastProgressRef.current = performance.now();
+    }, STALL_CHECK_MS);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [status, store, skip]);
 
   const value = useMemo(
     () => ({

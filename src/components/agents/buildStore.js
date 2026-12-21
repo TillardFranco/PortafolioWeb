@@ -171,6 +171,20 @@ export const createBuildStore = (initialMode = "build") => {
       return best;
     },
 
+    /**
+     * True when an unbuilt layer is on screen, measured from the layout itself
+     * (not from the observer), so the fail-safe still works if observing fails.
+     */
+    hasVisiblePending() {
+      const viewportHeight = window.innerHeight;
+      for (const layer of layers.values()) {
+        if (layer.built) continue;
+        const rect = layer.el.getBoundingClientRect();
+        if (rect.width && rect.height && rect.bottom > 0 && rect.top < viewportHeight) return true;
+      }
+      return false;
+    },
+
     release(id) {
       const layer = layers.get(id);
       if (layer) layer.assigned = false;
