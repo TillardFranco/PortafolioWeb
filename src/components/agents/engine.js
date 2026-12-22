@@ -174,8 +174,11 @@ export class AgentEngine {
   intro() {
     this.stop();
     const { innerWidth: vw, innerHeight: vh, scrollX, scrollY } = window;
-    const cx = scrollX + vw / 2;
-    const cy = scrollY + vh / 2;
+    // Measured from the mark itself: innerWidth includes the scrollbar, so half of
+    // it is not where CSS centers the mark.
+    const mark = this.mark.getBoundingClientRect();
+    const cx = scrollX + mark.left + mark.width / 2;
+    const cy = scrollY + mark.top + mark.height / 2;
     const reach = Math.hypot(vw, vh) * 0.6;
     const count = this.agents.length;
 
